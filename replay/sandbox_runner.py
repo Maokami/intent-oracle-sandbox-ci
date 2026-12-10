@@ -218,17 +218,20 @@ def py_env():
     return env
 
 
+PIP = ["/work/venv/bin/python", "-m", "pip"]
+
+
 def pip_install_list(name, path, env):
     reqs = [l.strip() for l in open(path) if l.strip()]
     if not reqs:
         return []
-    rc, _ = sh(name, ["/work/venv/bin/python", "-m", "pip", "install", "-q", "-r", path],
+    rc, _ = sh(name, PIP + ["install", "-q", "-r", path],
                cwd=WORK, env=env, timeout=LIMIT["deps"])
     if rc == 0:
         return []
     missing = []
     for r in reqs:
-        rc, _ = sh(f"{name}-one", ["/work/venv/bin/python", "-m", "pip", "install", "-q", r],
+        rc, _ = sh(f"{name}-one", PIP + ["install", "-q", r],
                    cwd=WORK, env=env, timeout=LIMIT["small"], keep=300)
         if rc != 0:
             missing.append(r)
@@ -250,12 +253,19 @@ def python_flow():
     res["python"] = plan.get("python_version") or "3.12"
     rc, _ = sh("venv", [pyexe, "-m", "venv", "/work/venv"], cwd=WORK, env=BASE_ENV, timeout=LIMIT["small"])
     if rc != 0:
+        # Fallback: venv without its own pip; drive it with the interpreter's pip (--python).
+        shutil.rmtree("/work/venv", ignore_errors=True)
+        rc, _ = sh("venv-without-pip", [pyexe, "-m", "venv", "--without-pip", "/work/venv"], cwd=WORK,
+                   env=BASE_ENV, timeout=LIMIT["small"])
+        PIP[:] = [pyexe, "-m", "pip", "--python", "/work/venv/bin/python"]
+        res["venv_mode"] = "without-pip"
+    if rc != 0:
         res["build_ok"] = False
         return
     missing_b = pip_install_list("deps-build", f"/plan/reqs/{REV}-build.txt", env)
     missing = pip_install_list("deps", f"/plan/reqs/{REV}.txt", env)
     res["deps_missing"] = (missing_b + missing)[:40]
-    rc, _ = sh("install-project", ["/work/venv/bin/python", "-m", "pip", "install", "-q", "--no-deps",
+    rc, _ = sh("install-project", PIP + ["install", "-q", "--no-deps",
                                    "--no-build-isolation", SRC], cwd=WORK, env=env, timeout=LIMIT["build"])
     res["install_mode"] = "pip-install"
     if rc != 0:
@@ -307,7 +317,8 @@ def python_flow():
     w["selectors"] = sorted({s for _, s in sel})[:40]
     if not ids:
         w.update(applicable=True, rc=None, passed=False, failed=False,
-                 note="selectors matched no collected test at this revision")
+                 note=("witness module fails to collect at this revision (collection error)" if rc not in (0, 5)
+                       else "selectors matched no collected test at this revision"))
         res["witness"] = w
         return
     junit = "/work/junit-witness.xml"
