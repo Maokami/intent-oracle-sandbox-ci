@@ -16,6 +16,7 @@ RUN UV_PYTHON_INSTALL_DIR=/opt/python uv python install 3.11.11 \
     && chmod -R a+rX /opt/python \
     && /usr/local/bin/python3.11 -c 'import sys; assert sys.version_info[:2] == (3, 11)'
 COPY replay/sandbox_runner.py /opt/replay/sandbox_runner.py
+COPY replay/candidate_runner.py /opt/replay/candidate_runner.py
 COPY replay/fetch_wheels.py /opt/replay/fetch_wheels.py
 USER 65534:65534
 WORKDIR /work

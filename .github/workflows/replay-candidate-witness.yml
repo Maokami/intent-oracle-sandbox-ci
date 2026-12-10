@@ -1,0 +1,151 @@
+name: Replay candidate witnesses
+on:
+  workflow_dispatch:
+    inputs:
+      batch_label:
+        description: Batch identifier for tracking
+        type: string
+        required: true
+      payload_b64:
+        description: Gzipped + base64 JSON array of [{id, candidates:[{cid,kind,code,extra_code}]}]
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: cand-replay-${{ inputs.batch_label }}
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.event.repository.private == false && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      ids: ${{ steps.decode.outputs.ids }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - id: decode
+        env:
+          PAYLOAD_B64: ${{ inputs.payload_b64 }}
+        run: |
+          set -eu
+          mkdir -p bundle
+          python3 - <<'PY'
+          import base64, gzip, json, os
+          raw = gzip.decompress(base64.b64decode(os.environ["PAYLOAD_B64"]))
+          items = json.loads(raw.decode("utf-8"))
+          assert isinstance(items, list) and len(items) > 0
+          known = {p["id"] for p in json.load(open("manifests/pr_replay_v4.json"))["prs"]}
+          ids = []
+          for it in items:
+              pid = it["id"]
+              assert pid in known, f"unknown id {pid}"
+              assert isinstance(it.get("candidates"), list)
+              with open(f"bundle/candidates_{pid}.json", "w") as fh:
+                  json.dump({"id": pid, "candidates": it["candidates"]}, fh)
+              ids.append(pid)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write("ids=" + json.dumps(ids) + "\n")
+          print("Planned IDs:", ids)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidates-bundle
+          path: bundle
+          retention-days: 7
+
+  replay:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        id: ${{ fromJSON(needs.plan.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: candidates-bundle
+          path: bundle
+      - name: Build trusted replay image
+        run: docker build -t oracle-replay -f replay/Dockerfile .
+      - name: Host preparation (git plumbing only; no project code runs, no ground truth)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ matrix.id }}
+        run: python3 replay/prepare_candidate.py --manifest manifests/pr_replay_v4.json --id "$ID" --out "$RUNNER_TEMP/prep"
+      - name: Fetch binary wheels (networked trusted image, no project source mounted)
+        run: |
+          set -eu
+          prep="$RUNNER_TEMP/prep"
+          mkdir -p "$prep/wheelhouse" "$prep/reqs" "$prep/fetch"
+          chmod 777 "$prep/wheelhouse" "$prep/fetch"
+          chmod -R a+rX "$prep/reqs"
+          if [ -n "$(ls -A "$prep/reqs")" ]; then
+            date=$(jq -r '.exclude_newer // ""' "$prep/plan.json")
+            py=$(jq -r 'if .python_version == "3.11" then "/usr/local/bin/python3.11" else "/usr/local/bin/python3" end' "$prep/plan.json")
+            docker run --rm --read-only --user 65534:65534 --cap-drop ALL --security-opt no-new-privileges \
+              --pids-limit 128 --memory 4g --cpus 2 \
+              --tmpfs /tmp:rw,nosuid,nodev,size=2g,mode=1777 --tmpfs /home/job:rw,nosuid,nodev,size=256m,mode=1777 \
+              --mount "type=bind,src=$prep/reqs,dst=/reqs,readonly" \
+              --mount "type=bind,src=$prep/wheelhouse,dst=/wh" \
+              --mount "type=bind,src=$prep/fetch,dst=/out" \
+              --entrypoint /usr/bin/env oracle-replay -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/home/job \
+              python3 -I /opt/replay/fetch_wheels.py "$date" "$py"
+            test -z "$(find "$prep/wheelhouse" -type f ! -name '*.whl')"
+          fi
+      - name: Isolated candidate witness replay on base and head
+        env:
+          ID: ${{ matrix.id }}
+          OPENAI_API_KEY: replay-sentinel-must-not-leak
+          ANTHROPIC_API_KEY: replay-sentinel-must-not-leak
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/cands"
+          cp "bundle/candidates_$ID.json" "$RUNNER_TEMP/cands/candidates.json"
+          bash replay/run_candidate_isolated.sh "$RUNNER_TEMP/prep" base "$RUNNER_TEMP/cands" "$RUNNER_TEMP/runs"
+          bash replay/run_candidate_isolated.sh "$RUNNER_TEMP/prep" head "$RUNNER_TEMP/cands" "$RUNNER_TEMP/runs"
+      - name: Collect candidate results
+        if: always()
+        env:
+          ID: ${{ matrix.id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -eu
+          mkdir -p out
+          python3 replay/collect_candidate.py --id "$ID" --prep "$RUNNER_TEMP/prep" \
+            --runs "$RUNNER_TEMP/runs" --out out --run-url "$RUN_URL"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cand-result-${{ matrix.id }}
+          path: out
+          if-no-files-found: warn
+          retention-days: 30
+
+  summarize:
+    needs: replay
+    if: always() && needs.replay.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: cand-result-*
+          path: all
+      - name: Merge candidate summaries
+        run: |
+          set -eu
+          find all -name 'cand_result_*.json' -print0 | xargs -0 jq -s 'sort_by(.id)' > candidate_summary.json
+          jq -r '.[] | [.id, (.base_build_ok|tostring), (.head_build_ok|tostring), (.candidates|length|tostring), ([.candidates[]|select(.discriminating)]|length|tostring)] | @tsv' candidate_summary.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-summary
+          path: candidate_summary.json
+          retention-days: 30
