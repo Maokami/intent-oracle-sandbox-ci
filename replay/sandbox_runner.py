@@ -249,7 +249,10 @@ def pytest_base_args():
 
 def python_flow():
     env = py_env()
-    pyexe = {"3.11": "/usr/local/bin/python3.11"}.get(plan.get("python_version"), "/usr/local/bin/python3")
+    # realpath: the relocatable CPython 3.11 locates its stdlib from the real binary path, so
+    # a venv must be created from it rather than from the /usr/local/bin symlink.
+    pyexe = os.path.realpath({"3.11": "/usr/local/bin/python3.11"}.get(plan.get("python_version"),
+                                                                       "/usr/local/bin/python3"))
     res["python"] = plan.get("python_version") or "3.12"
     rc, _ = sh("venv", [pyexe, "-m", "venv", "/work/venv"], cwd=WORK, env=BASE_ENV, timeout=LIMIT["small"])
     if rc != 0:
