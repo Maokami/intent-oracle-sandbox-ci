@@ -1,0 +1,399 @@
+{
+ "schema": "pr_replay_v4/1",
+ "note": "Public metadata only. Ground-truth labels are intentionally absent until independent replay and adjudication.",
+ "source_manifest_sha256": "670d1a7440e7d56574d9cfa0523e689a3f6a782b6dbeab7c83cbabbd4a8e04f7",
+ "prs": [
+  {
+   "id": "pydantic-10110",
+   "split": "dev",
+   "candidate_role": "regression",
+   "repo": "pydantic/pydantic",
+   "pr_number": 10110,
+   "language": "Python",
+   "base_sha": "58abc3dfbea80f5dfc9f83e53f3f31b0e5317f46",
+   "head_sha": "c988e2e50dbb8cf736187f334780530542eabf3f",
+   "diff_sha256": "2a32f183ff9da07dea765bbb4c30b3188230cc2d3a3e75f7079a7a4f4dfd892c",
+   "followup_pr": [
+    "https://github.com/pydantic/pydantic/pull/10242"
+   ]
+  },
+  {
+   "id": "fmt-3269",
+   "split": "dev",
+   "candidate_role": "regression",
+   "repo": "fmtlib/fmt",
+   "pr_number": 3269,
+   "language": "C++",
+   "base_sha": "676c2a107e9575663f79095d9b2c9d15168e1285",
+   "head_sha": "aa8f76940aa140731933d45e5263cd507cfc32ab",
+   "diff_sha256": "6c611207c0653c46f60beb141f467cf3597a20e4a790fd03edb324c0cd4cd407",
+   "followup_pr": [
+    "https://github.com/fmtlib/fmt/pull/3652"
+   ]
+  },
+  {
+   "id": "pytest-11646",
+   "split": "dev",
+   "candidate_role": "regression",
+   "repo": "pytest-dev/pytest",
+   "pr_number": 11646,
+   "language": "Python",
+   "base_sha": "c7fcb3f281991ef7f1f03da393ffcdde9c31a743",
+   "head_sha": "e1c66ab0ad8eda13e5552dfc939e07d7290ecd39",
+   "diff_sha256": "f1ff184c3335598befeac68d9b8b4567bbbf90b2ad42fa5cb69fb2cb14a962e3",
+   "followup_pr": [
+    "https://github.com/pytest-dev/pytest/pull/11957"
+   ]
+  },
+  {
+   "id": "aiohttp-11858",
+   "split": "dev",
+   "candidate_role": "normal",
+   "repo": "aio-libs/aiohttp",
+   "pr_number": 11858,
+   "language": "Python",
+   "base_sha": "fdd9c1d7d267169c7fbaa9359236e16259018938",
+   "head_sha": "e5b76294b617957cf83319ef0af403a29adc8b35",
+   "diff_sha256": "29629ef1d40e62875614f224bc40fd3dcf84b9adbabfe32ceef6ff98f579b1ef",
+   "followup_pr": []
+  },
+  {
+   "id": "libuv-4718",
+   "split": "dev",
+   "candidate_role": "normal",
+   "repo": "libuv/libuv",
+   "pr_number": 4718,
+   "language": "C++",
+   "base_sha": "8ad246557af88da78ef621afccabd8fc3351db33",
+   "head_sha": "612a8262b840a1d104afcd9c45b2b88cde6b9e6d",
+   "diff_sha256": "e0554f04f3e85f2a32b5ee2341f4346824a55a62bd87b7a44184294afeef8d0f",
+   "followup_pr": []
+  },
+  {
+   "id": "pydantic-10523",
+   "split": "dev",
+   "candidate_role": "normal",
+   "repo": "pydantic/pydantic",
+   "pr_number": 10523,
+   "language": "Python",
+   "base_sha": "76222d2e7ed90c13816dff1b71bc0f3cf3d7c018",
+   "head_sha": "2e2c05912faa1c302453b9f22dcd83736ef71a35",
+   "diff_sha256": "ff3b34b3d063f904c597f3e62b6cedf92d914ace8c8d11d893edeb2e5d0548f2",
+   "followup_pr": []
+  },
+  {
+   "id": "pydantic-11388",
+   "split": "eval",
+   "candidate_role": "regression",
+   "repo": "pydantic/pydantic",
+   "pr_number": 11388,
+   "language": "Python",
+   "base_sha": "53f8eced2b3f79a8571106a9fc5160e6e27702b5",
+   "head_sha": "de1adec37fbdcf6bebc14f6ba8f79a6b84013448",
+   "diff_sha256": "a9475c4cd07eac57d035cd9dd6610b8f5e45f66acb2948aa79157903285f73cb",
+   "followup_pr": [
+    "https://github.com/pydantic/pydantic/pull/11668",
+    "https://github.com/pydantic/pydantic/pull/11698"
+   ]
+  },
+  {
+   "id": "fmt-4286",
+   "split": "eval",
+   "candidate_role": "regression",
+   "repo": "fmtlib/fmt",
+   "pr_number": 4286,
+   "language": "C++",
+   "base_sha": "e3ddede6c4ee818825c4e5a6dfa1d384860c27d9",
+   "head_sha": "73f57298ce4b6819effddd51bbc313f5bcbb9a95",
+   "diff_sha256": "1acc54c2f40f03b7141b1e83c7a2d54a4827802afe676d5e9c7e98c7bedf8f7c",
+   "followup_pr": [
+    "https://github.com/fmtlib/fmt/pull/4290"
+   ]
+  },
+  {
+   "id": "pytest-10772",
+   "split": "eval",
+   "candidate_role": "regression",
+   "repo": "pytest-dev/pytest",
+   "pr_number": 10772,
+   "language": "Python",
+   "base_sha": "572b5657d7ca557593418ce0319fabff88800c73",
+   "head_sha": "7b5bc36eab334ef63842fde026c21f48fa54fc4c",
+   "diff_sha256": "1b02f1a60564b94e07cc79a216d32abcab36974767cdcfd3d41ce3c6360b0a25",
+   "followup_pr": [
+    "https://github.com/pytest-dev/pytest/pull/10906",
+    "https://github.com/pytest-dev/pytest/pull/10904"
+   ]
+  },
+  {
+   "id": "pybind11-4674",
+   "split": "eval",
+   "candidate_role": "regression",
+   "repo": "pybind/pybind11",
+   "pr_number": 4674,
+   "language": "C++",
+   "base_sha": "d72ffb448c58b4ffb08b5ad629bc788646e2d59e",
+   "head_sha": "ef34d293495844933b1d936a058c5030c31f3ad3",
+   "diff_sha256": "c8dae96ebcca4c371b01a113a9e9c2fb7668f92a92b5c0ddc734916d51f64c44",
+   "followup_pr": [
+    "https://github.com/pybind/pybind11/pull/5427"
+   ]
+  },
+  {
+   "id": "click-2563",
+   "split": "eval",
+   "candidate_role": "regression",
+   "repo": "pallets/click",
+   "pr_number": 2563,
+   "language": "Python",
+   "base_sha": "9aeb586cbc622c229bbf80ad948e590f596a8d3e",
+   "head_sha": "15644915e482b7c7bd7ee1aa77c9c2dbcd934330",
+   "diff_sha256": "8cbcda47833d191522d73ccfecaa89f7f7ebaf96ca5593a08d431557978ba9ee",
+   "followup_pr": [
+    "https://github.com/pallets/click/pull/2811"
+   ]
+  },
+  {
+   "id": "zstd-4211",
+   "split": "eval",
+   "candidate_role": "regression",
+   "repo": "facebook/zstd",
+   "pr_number": 4211,
+   "language": "C++",
+   "base_sha": "709be6c22799e80a93e01b3cf8ac00f93cdebe8d",
+   "head_sha": "3fe52bfadefe0b7b27ca2a25aea384a516d4054c",
+   "diff_sha256": "14458c41aa5647815d5fc0df557b4b62f5e2ab3bb641db994c336dfc6e98e0bb",
+   "followup_pr": [
+    "https://github.com/facebook/zstd/pull/4334"
+   ]
+  },
+  {
+   "id": "attrs-1267",
+   "split": "eval",
+   "candidate_role": "regression",
+   "repo": "python-attrs/attrs",
+   "pr_number": 1267,
+   "language": "Python",
+   "base_sha": "0f045cd231f01716c9c81ac78fa2c237c0dd1933",
+   "head_sha": "a9141ef723c243ff404b7717cf74dd1863598d18",
+   "diff_sha256": "a005191c2db527df8fd37d44e4b60f8d3d8a80f845582f7fa6f6b1cb398fdf2c",
+   "followup_pr": [
+    "https://github.com/python-attrs/attrs/pull/1380"
+   ]
+  },
+  {
+   "id": "libuv-4775",
+   "split": "eval",
+   "candidate_role": "regression",
+   "repo": "libuv/libuv",
+   "pr_number": 4775,
+   "language": "C++",
+   "base_sha": "71ec5c0fcdd867b64c46ade1e0a6b59101281a4a",
+   "head_sha": "c3ac28021e2f2deee25ac70d3ac5f13eedaa8caf",
+   "diff_sha256": "4d28d09e4bd7c9aba4589823dcba9475b3be073eccb814e0b14d33204f0871c1",
+   "followup_pr": [
+    "https://github.com/libuv/libuv/pull/4937"
+   ]
+  },
+  {
+   "id": "aiohttp-10915",
+   "split": "eval",
+   "candidate_role": "regression",
+   "repo": "aio-libs/aiohttp",
+   "pr_number": 10915,
+   "language": "Python",
+   "base_sha": "4152a0835b8667827f9740c37c28b83e1d9e9f67",
+   "head_sha": "042726d473867b32c9f1ef972646898c7ac65cc3",
+   "diff_sha256": "68b44afd884fd0b7841f751da8edfc5362f83cea627d25dee8f44adcc6b4a556",
+   "followup_pr": [
+    "https://github.com/aio-libs/aiohttp/pull/11139"
+   ]
+  },
+  {
+   "id": "spdlog-3049",
+   "split": "eval",
+   "candidate_role": "regression",
+   "repo": "gabime/spdlog",
+   "pr_number": 3049,
+   "language": "C++",
+   "base_sha": "73e2e02b42b2d52fc07b88ceb7f91cf95c5f564f",
+   "head_sha": "ac790563b17cdc50223ce88de23a4379b1ab6c34",
+   "diff_sha256": "1a2544bed380ee1417cb9f6fc4056e7784501f257cfe7522646e0b815aa9ec54",
+   "followup_pr": [
+    "https://github.com/gabime/spdlog/pull/3235"
+   ]
+  },
+  {
+   "id": "werkzeug-2695",
+   "split": "eval",
+   "candidate_role": "regression",
+   "repo": "pallets/werkzeug",
+   "pr_number": 2695,
+   "language": "Python",
+   "base_sha": "307261001acc6dda30a9546be61591271b5e7b52",
+   "head_sha": "68227737cbdb39663a6f203decd2bf869987ca80",
+   "diff_sha256": "f434136fb21254f5e47981c3aa9bfd119f9cd7dce94ca55278d8039431ec425f",
+   "followup_pr": [
+    "https://github.com/pallets/werkzeug/pull/2894"
+   ]
+  },
+  {
+   "id": "pybind11-5580",
+   "split": "eval",
+   "candidate_role": "regression",
+   "repo": "pybind/pybind11",
+   "pr_number": 5580,
+   "language": "C++",
+   "base_sha": "8f00d1eea0004ac6287320090eb3ec4e397d31dd",
+   "head_sha": "6675044dab5366af4d9957ffa1d323a3a52c4379",
+   "diff_sha256": "6d3740af934ef15dece494d44ae5bd8bdbc495b2fb85e666b680aa245bae227a",
+   "followup_pr": [
+    "https://github.com/pybind/pybind11/pull/5756"
+   ]
+  },
+  {
+   "id": "pydantic-12536",
+   "split": "eval",
+   "candidate_role": "normal",
+   "repo": "pydantic/pydantic",
+   "pr_number": 12536,
+   "language": "Python",
+   "base_sha": "6e6d648c33c8a0da26d0e108628af773ea45b442",
+   "head_sha": "d325de93875b081a49e9f8eca36f0e27e5ae2a09",
+   "diff_sha256": "1a11aca1f385aade38006f7cc8a85f84ac39a8e05d21f04a2680aeb3b795a6b9",
+   "followup_pr": []
+  },
+  {
+   "id": "pybind11-5212",
+   "split": "eval",
+   "candidate_role": "normal",
+   "repo": "pybind/pybind11",
+   "pr_number": 5212,
+   "language": "C++",
+   "base_sha": "c316cf36204e447856b44092a0e4616705e62393",
+   "head_sha": "0fb183c065209eecd3dfdb02122a0021e99da913",
+   "diff_sha256": "a03101bbcce8e2aef5a2f2bda478ea0b38cc580cbddb523f6ef219a27b40f5f3",
+   "followup_pr": []
+  },
+  {
+   "id": "pytest-12435",
+   "split": "eval",
+   "candidate_role": "normal",
+   "repo": "pytest-dev/pytest",
+   "pr_number": 12435,
+   "language": "Python",
+   "base_sha": "f94109937123ff5a9c780a74ed043e9467c4f1f2",
+   "head_sha": "c07bbdfa5bc39b20ddc529fed83f3a405354ca75",
+   "diff_sha256": "60abeedd1cc7d852433baa6f49857e41aec2124dfab6f07c49624c18a9ce52e5",
+   "followup_pr": []
+  },
+  {
+   "id": "spdlog-3285",
+   "split": "eval",
+   "candidate_role": "normal",
+   "repo": "gabime/spdlog",
+   "pr_number": 3285,
+   "language": "C++",
+   "base_sha": "ed6919bf8e36a6af7dbe24c261e9f6fb3fa68d19",
+   "head_sha": "8e1837a4f15ad1bc2a14ff0f1e8e5384636527b1",
+   "diff_sha256": "bf802771933a98bfad7eb41c564620142cbb01176cb027ce820aca069618d720",
+   "followup_pr": []
+  },
+  {
+   "id": "aiohttp-10454",
+   "split": "eval",
+   "candidate_role": "normal",
+   "repo": "aio-libs/aiohttp",
+   "pr_number": 10454,
+   "language": "Python",
+   "base_sha": "def4e4d630817b598f42de1aba3b7be23da66a78",
+   "head_sha": "5b3337abf9767db7939c72d6fb023506b1283f40",
+   "diff_sha256": "dcb804b0f9455bf1fffd2a9d8cc82408de34f52756de8a6ee5626ffd0f692fbe",
+   "followup_pr": []
+  },
+  {
+   "id": "libuv-4724",
+   "split": "eval",
+   "candidate_role": "normal",
+   "repo": "libuv/libuv",
+   "pr_number": 4724,
+   "language": "C++",
+   "base_sha": "436c04048e80ef7d985af6149f9087d7ed4602e4",
+   "head_sha": "5f6af62ee8a71885d1e262522a2e4e4c065847be",
+   "diff_sha256": "d95a56f3bfcf998d76fdec5cd3360ff2717967ee46e41d163070fb0dddc1013c",
+   "followup_pr": []
+  },
+  {
+   "id": "werkzeug-2637",
+   "split": "eval",
+   "candidate_role": "normal",
+   "repo": "pallets/werkzeug",
+   "pr_number": 2637,
+   "language": "Python",
+   "base_sha": "4f8fddd2ec527d70331e35440fa14edb377dcff0",
+   "head_sha": "f78174827c725a8ab297b338d44d98f95a666347",
+   "diff_sha256": "83528fe3d87bcc7a0a0fe282ece9bbee89ced32c4517aa60c57d63714f23a0d7",
+   "followup_pr": []
+  },
+  {
+   "id": "fmt-4445",
+   "split": "eval",
+   "candidate_role": "normal",
+   "repo": "fmtlib/fmt",
+   "pr_number": 4445,
+   "language": "C++",
+   "base_sha": "9b0ebd443576e0be8d69d6d9a3c3f07f5f4f1627",
+   "head_sha": "85f285a3dd63f790af1a88d4a93355e3966aa44f",
+   "diff_sha256": "b4c83e409bb8f49616434d6b94d2ab6f91a2f64683b2bb4a56d15359b8f3692c",
+   "followup_pr": []
+  },
+  {
+   "id": "click-2068",
+   "split": "eval",
+   "candidate_role": "normal",
+   "repo": "pallets/click",
+   "pr_number": 2068,
+   "language": "Python",
+   "base_sha": "d791537317947448a3960662d00acf160eff2602",
+   "head_sha": "0f59c11ed90f083e567864158912574c5010631d",
+   "diff_sha256": "01bfd761803f4dc379001002db7007cb2b0aefba1877c1323ca81a76cc92c9fd",
+   "followup_pr": []
+  },
+  {
+   "id": "zstd-4174",
+   "split": "eval",
+   "candidate_role": "normal",
+   "repo": "facebook/zstd",
+   "pr_number": 4174,
+   "language": "C++",
+   "base_sha": "b880f20d52a925ebee373b5050c206ba325d935d",
+   "head_sha": "f34bc9cee63759a85011db66e5cb9187c88ea843",
+   "diff_sha256": "13b81177c671b9efcd9b17ad60d05edb11e2a2d09474870839f21b57c529d29c",
+   "followup_pr": []
+  },
+  {
+   "id": "attrs-1383",
+   "split": "eval",
+   "candidate_role": "normal",
+   "repo": "python-attrs/attrs",
+   "pr_number": 1383,
+   "language": "Python",
+   "base_sha": "103d51f6efa36efcc7be4adecfd571da3f63291c",
+   "head_sha": "1d3e4b94f93788f33753e7edb1e374ab19d9ae2f",
+   "diff_sha256": "55e9914ee3f9329a631f4e7a070a79fa6b7e5168740b38e459249bb70753b673",
+   "followup_pr": []
+  },
+  {
+   "id": "pybind11-4772",
+   "split": "eval",
+   "candidate_role": "normal",
+   "repo": "pybind/pybind11",
+   "pr_number": 4772,
+   "language": "C++",
+   "base_sha": "824dc27a0195b538a7cb94411bb0dd1b783c5172",
+   "head_sha": "1d4973fa09c5f8df82cd647a5a5bd0dbd507d313",
+   "diff_sha256": "f41077c1a89b110e022595f7053d2723833e82e2183e0bc5f8d4a04b0a0e9e00",
+   "followup_pr": []
+  }
+ ]
+}

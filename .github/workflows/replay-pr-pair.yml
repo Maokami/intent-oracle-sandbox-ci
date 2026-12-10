@@ -1,0 +1,144 @@
+name: Replay PR pair
+on:
+  workflow_dispatch:
+    inputs:
+      split:
+        description: Which manifest slice to replay
+        type: choice
+        options: [dev, eval_python, eval_cpp, all]
+        default: dev
+      ids:
+        description: Optional comma-separated subset of manifest ids (empty = whole split)
+        type: string
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: replay-${{ inputs.split }}-${{ inputs.ids }}
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.event.repository.private == false && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      ids: ${{ steps.sel.outputs.ids }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - id: sel
+        env:
+          SPLIT: ${{ inputs.split }}
+          IDS: ${{ inputs.ids }}
+        run: |
+          set -eu
+          ids=$(jq -c --arg split "$SPLIT" --arg ids "$IDS" '
+            [.prs[]
+             | select(
+                 ($split == "all") or
+                 ($split == "dev" and .split == "dev") or
+                 ($split == "eval_python" and .split == "eval" and .language == "Python") or
+                 ($split == "eval_cpp" and .split == "eval" and .language != "Python"))
+             | select($ids == "" or (.id as $i | ($ids | split(",") | index($i)) != null))
+             | .id]' manifests/pr_replay_v4.json)
+          test "$(jq length <<<"$ids")" -gt 0
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+          echo "$ids"
+
+  replay:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        id: ${{ fromJSON(needs.plan.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build trusted replay image
+        run: docker build -t oracle-replay -f replay/Dockerfile .
+      - name: Host preparation (git plumbing and API reads only; no project code runs)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ matrix.id }}
+        run: python3 replay/prepare.py --manifest manifests/pr_replay_v4.json --id "$ID" --out "$RUNNER_TEMP/prep"
+      - name: Fetch binary wheels (networked trusted image, no project source mounted)
+        run: |
+          set -eu
+          prep="$RUNNER_TEMP/prep"
+          mkdir -p "$prep/wheelhouse" "$prep/reqs" "$prep/fetch"
+          chmod 777 "$prep/wheelhouse" "$prep/fetch"
+          chmod -R a+rX "$prep/reqs"
+          if [ -n "$(ls -A "$prep/reqs")" ]; then
+            date=$(jq -r '.exclude_newer // ""' "$prep/plan.json")
+            docker run --rm --read-only --user 65534:65534 --cap-drop ALL --security-opt no-new-privileges \
+              --pids-limit 128 --memory 4g --cpus 2 \
+              --tmpfs /tmp:rw,nosuid,nodev,size=2g,mode=1777 --tmpfs /home/job:rw,nosuid,nodev,size=256m,mode=1777 \
+              --mount "type=bind,src=$prep/reqs,dst=/reqs,readonly" \
+              --mount "type=bind,src=$prep/wheelhouse,dst=/wh" \
+              --mount "type=bind,src=$prep/fetch,dst=/out" \
+              --entrypoint /usr/bin/env oracle-replay -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/home/job \
+              python3 -I /opt/replay/fetch_wheels.py "$date"
+            ls "$prep/wheelhouse" | grep -c '\.whl$' || true
+            # wheelhouse must contain wheels only
+            test -z "$(find "$prep/wheelhouse" -type f ! -name '*.whl')"
+          fi
+      - name: Isolated replay of base and head (network=none, read-only, no caps)
+        env:
+          ID: ${{ matrix.id }}
+          OPENAI_API_KEY: replay-sentinel-must-not-leak
+          ANTHROPIC_API_KEY: replay-sentinel-must-not-leak
+        run: |
+          set -eu
+          bash replay/run_isolated.sh "$RUNNER_TEMP/prep" base "$RUNNER_TEMP/runs"
+          bash replay/run_isolated.sh "$RUNNER_TEMP/prep" head "$RUNNER_TEMP/runs"
+      - name: Collect result (<= 64 KiB)
+        if: always()
+        env:
+          ID: ${{ matrix.id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -eu
+          mkdir -p out
+          python3 replay/collect.py --manifest manifests/pr_replay_v4.json --id "$ID" \
+            --prep "$RUNNER_TEMP/prep" --runs "$RUNNER_TEMP/runs" --out out --run-url "$RUN_URL"
+          test "$(wc -c < "out/result_$ID.json")" -le 65536
+          mkdir -p out/aux
+          cp "$RUNNER_TEMP/prep/prep.json" out/aux/ 2>/dev/null || true
+          cp "$RUNNER_TEMP/prep/fetch/wheel_fetch.json" out/aux/ 2>/dev/null || true
+          for f in "$RUNNER_TEMP"/runs/run_*.json "$RUNNER_TEMP"/runs/inspect_*.json; do cp "$f" out/aux/ 2>/dev/null || true; done
+          for f in "$RUNNER_TEMP"/runs/stderr_*.log; do [ -f "$f" ] && tail -c 8000 "$f" > "out/aux/$(basename "$f")"; done
+          true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: replay-${{ matrix.id }}
+          path: out
+          if-no-files-found: warn
+          retention-days: 30
+
+  summarize:
+    needs: replay
+    if: always() && needs.replay.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: replay-*
+          path: all
+      - name: Merge summaries
+        run: |
+          set -eu
+          find all -name 'result_*.json' -print0 | xargs -0 jq -s '[.[] | {id, split, language, candidate_role, repo, pr_number} + .summary] | sort_by(.id)' > replay_summary.json
+          jq -r '.[] | [.id, .status, (.seconds.base|tostring), (.seconds.head|tostring)] | @tsv' replay_summary.json
+          jq 'group_by(.status) | map({status: .[0].status, n: length})' replay_summary.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: replay-summary
+          path: replay_summary.json
+          retention-days: 30
