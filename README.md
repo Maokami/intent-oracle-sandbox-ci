@@ -23,7 +23,7 @@ Actions에서 방금 요청한 실행을 열어 probe 작업 성공과 sandbox-a
 
 1. 호스트 준비(`replay/prepare.py`): git plumbing(`core.hooksPath=/dev/null`)과 GitHub API 읽기만 한다. merge-base 계산, API diff SHA-256과 manifest 값 대조, 변경 경로 대조, 트리 export, 회귀 후보의 후속 PR에서 테스트 파일만 추출해 판본별 `witness_tests/`를 만든다. 대상 저장소 코드는 실행하지 않는다.
 2. 휠 준비(`replay/fetch_wheels.py`): 소스를 마운트하지 않은 신뢰 이미지에서 `--only-binary :all:` 휠만 받는다(`--exclude-newer`로 PR 시점 근처 해상도). sdist 빌드 훅은 실행되지 않는다.
-3. 격리 실행(`replay/run_isolated.sh` → `replay/sandbox_runner.py`): 판본마다 새 컨테이너에서 `--network=none --read-only --user 65534:65534 --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 4g --memory-swap 4g --cpus 2 --ulimit cpu=120:120`, 크기 제한 tmpfs, 주소공간 4 GiB(`prlimit`), `env -i` 환경, wall timeout으로 빌드·관련 기존 테스트·witness 테스트를 실행한다. 소스·witness·휠·plan은 모두 read-only 마운트다. 컨테이너 안에서 네트워크·권한·환경 격리를 다시 확인해 결과에 남긴다.
+3. 격리 실행(`replay/run_isolated.sh` → `replay/sandbox_runner.py`): 판본마다 새 컨테이너에서 `--network=none --read-only --user 65534:65534 --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 4g --memory-swap 4g --cpus 2 --ulimit cpu=120:120`, 크기 제한 tmpfs(`/work`만 빌드 산출물 실행을 위해 `exec`, `/tmp`는 `noexec`, 모두 `nosuid,nodev`), 주소공간 4 GiB(`prlimit`), `env -i` 환경, wall timeout으로 빌드·관련 기존 테스트·witness 테스트를 실행한다. 소스·witness·휠·plan은 모두 read-only 마운트다. 컨테이너 안에서 네트워크·권한·환경 격리를 다시 확인해 결과에 남긴다.
 4. 수집(`replay/collect.py`): 64 KiB 이하 `result_<id>.json`과 상태(`verified_regression`, `verified_clean_buildable`, `needs_manual_witness`, `build_failed`, `timeout`, `existing_tests_failed`)를 아티팩트로 올린다.
 
 witness 테스트는 채점자 전용 자산이며 리뷰 대상 모델에 전달하지 않는다.

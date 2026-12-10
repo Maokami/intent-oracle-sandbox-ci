@@ -156,6 +156,15 @@ def isolation_probe():
         iso["cpu_max"] = open("/sys/fs/cgroup/cpu.max").read().strip()
     except OSError:
         pass
+    try:
+        mounts = {}
+        for line in open("/proc/self/mounts"):
+            parts = line.split()
+            if parts[1] in ("/", "/work", "/tmp", "/home/job", "/src", "/witness_tests", "/wheelhouse", "/plan/plan.json"):
+                mounts[parts[1]] = f"{parts[2]} {parts[3]}"
+        iso["mounts"] = mounts
+    except OSError:
+        pass
     res["isolation"] = iso
 
 

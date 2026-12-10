@@ -17,7 +17,7 @@ cid=$(docker create \
   --network=none --read-only --user 65534:65534 \
   --cap-drop ALL --security-opt no-new-privileges \
   --pids-limit 128 --memory 4g --memory-swap 4g --cpus 2 --ulimit cpu=120:120 \
-  --tmpfs /work:rw,nosuid,nodev,size=2g,mode=1777 \
+  --tmpfs /work:rw,exec,nosuid,nodev,size=2g,mode=1777 \
   --tmpfs /tmp:rw,noexec,nosuid,nodev,size=1g,mode=1777 \
   --tmpfs /home/job:rw,nosuid,nodev,size=512m,mode=1777 \
   --mount "type=bind,src=$prep/plan.json,dst=/plan/plan.json,readonly" \
