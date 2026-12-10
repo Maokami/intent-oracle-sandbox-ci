@@ -3,4 +3,4 @@ RUN apt-get update && apt-get install -y --no-install-recommends clang z3 python
 COPY probe_sandbox.py /opt/probe.py
 USER 65534:65534
 WORKDIR /work
-ENTRYPOINT ["/usr/bin/env","-i","PATH=/usr/local/bin:/usr/bin:/bin","LANG=C","HOME=/home/job","python3","-I","-B","/opt/probe.py"]
+ENTRYPOINT ["/usr/bin/prlimit","--as=4294967296:4294967296","--","/usr/bin/env","-i","PATH=/usr/local/bin:/usr/bin:/bin","LANG=C","HOME=/home/job","python3","-I","-B","/opt/probe.py"]

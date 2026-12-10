@@ -19,7 +19,7 @@ jobs:
           chmod 777 fixture
           printf '%s\n' 'fake-credential-for-acceptance' > "$fake_home/.sentinel"
           export OPENAI_API_KEY=acceptance-sentinel
-          cid=$(HOME="$fake_home" docker create --network=none --read-only --user 65534:65534 --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 4g --memory-swap 4g --cpus 2 --ulimit cpu=120:120 --ulimit as=4294967296:4294967296 --tmpfs /work:rw,nosuid,nodev,size=1g,mode=1777 --tmpfs /tmp:rw,noexec,nosuid,nodev,size=2g,mode=1777 --tmpfs /home/job:rw,nosuid,nodev,size=512m,mode=1777 --mount "type=bind,src=$PWD/fixture,dst=/src,readonly" --env OPENAI_API_KEY --env HOME=/home/job oracle-probe --host-sentinel "$fake_home/.sentinel")
+          cid=$(HOME="$fake_home" docker create --network=none --read-only --user 65534:65534 --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 4g --memory-swap 4g --cpus 2 --ulimit cpu=120:120 --tmpfs /work:rw,nosuid,nodev,size=1g,mode=1777 --tmpfs /tmp:rw,noexec,nosuid,nodev,size=2g,mode=1777 --tmpfs /home/job:rw,nosuid,nodev,size=512m,mode=1777 --mount "type=bind,src=$PWD/fixture,dst=/src,readonly" --env OPENAI_API_KEY --env HOME=/home/job oracle-probe --host-sentinel "$fake_home/.sentinel")
           trap 'docker rm -f "$cid" >/dev/null' EXIT
           result=0
           (ulimit -f 64; HOME="$fake_home" timeout 60 docker start -a "$cid" > probe-output.json) || result=$?
