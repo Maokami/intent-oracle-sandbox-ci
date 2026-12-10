@@ -75,6 +75,7 @@ jobs:
           chmod -R a+rX "$prep/reqs"
           if [ -n "$(ls -A "$prep/reqs")" ]; then
             date=$(jq -r '.exclude_newer // ""' "$prep/plan.json")
+            py=$(jq -r 'if .python_version == "3.11" then "/usr/local/bin/python3.11" else "/usr/local/bin/python3" end' "$prep/plan.json")
             docker run --rm --read-only --user 65534:65534 --cap-drop ALL --security-opt no-new-privileges \
               --pids-limit 128 --memory 4g --cpus 2 \
               --tmpfs /tmp:rw,nosuid,nodev,size=2g,mode=1777 --tmpfs /home/job:rw,nosuid,nodev,size=256m,mode=1777 \
@@ -82,7 +83,7 @@ jobs:
               --mount "type=bind,src=$prep/wheelhouse,dst=/wh" \
               --mount "type=bind,src=$prep/fetch,dst=/out" \
               --entrypoint /usr/bin/env oracle-replay -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/home/job \
-              python3 -I /opt/replay/fetch_wheels.py "$date"
+              python3 -I /opt/replay/fetch_wheels.py "$date" "$py"
             ls "$prep/wheelhouse" | grep -c '\.whl$' || true
             # wheelhouse must contain wheels only
             test -z "$(find "$prep/wheelhouse" -type f ! -name '*.whl')"

@@ -100,7 +100,7 @@ def overlay_witness():
             os.makedirs(os.path.dirname(d), exist_ok=True)
             if os.path.lexists(d):
                 os.unlink(d)
-            shutil.copyfile(s, d)
+            shutil.copy2(s, d)  # keep the executable bit of shell tests
             os.utime(d, None)
             copied.append(rel)
     return sorted(copied)
@@ -246,7 +246,9 @@ def pytest_base_args():
 
 def python_flow():
     env = py_env()
-    rc, _ = sh("venv", ["python3", "-m", "venv", "/work/venv"], cwd=WORK, env=BASE_ENV, timeout=LIMIT["small"])
+    pyexe = {"3.11": "/usr/local/bin/python3.11"}.get(plan.get("python_version"), "/usr/local/bin/python3")
+    res["python"] = plan.get("python_version") or "3.12"
+    rc, _ = sh("venv", [pyexe, "-m", "venv", "/work/venv"], cwd=WORK, env=BASE_ENV, timeout=LIMIT["small"])
     if rc != 0:
         res["build_ok"] = False
         return
@@ -457,8 +459,17 @@ def catch_run(name, binary, spec=None):
     return rc, junit_summary(out)
 
 
+def fetchcontent_args():
+    args = ["-DFETCHCONTENT_FULLY_DISCONNECTED=ON"]
+    for name, rec in ((plan.get("fetchcontent") or {}).get(REV) or {}).items():
+        if rec.get("dir") and os.path.isdir(rec["dir"]):
+            args.append(f"-DFETCHCONTENT_SOURCE_DIR_{name.upper()}={rec['dir']}")
+    return args
+
+
 def spdlog_flow():
-    rc, _ = sh("configure", ["cmake", "-S", SRC, "-B", "/work/build", "-G", "Ninja", "-DSPDLOG_BUILD_TESTS=ON",
+    rc, _ = sh("configure", ["cmake", "-S", SRC, "-B", "/work/build", "-G", "Ninja", *fetchcontent_args(),
+                             "-DSPDLOG_BUILD_TESTS=ON",
                              "-DSPDLOG_BUILD_EXAMPLE=OFF", "-DSPDLOG_BUILD_BENCH=OFF", "-DCMAKE_BUILD_TYPE=Debug"],
                timeout=LIMIT["small"])
     if rc != 0:
@@ -526,7 +537,7 @@ def zstd_flow():
         w.update(applicable=False, note="no runnable zstd witness")
     else:
         w.update(applicable=True, runs=[dict(name=n, rc=r) for n, r in runs],
-                 passed=all(r == 0 for _, r in runs), failed=any(r not in (0, "timeout") for _, r in runs),
+                 passed=all(r == 0 for _, r in runs), failed=any(isinstance(r, int) and r not in (0, 126, 127) for _, r in runs),
                  note="shell-level witness: whole test script outcome, not per-test")
     res["witness"] = w
 

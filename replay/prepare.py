@@ -394,6 +394,53 @@ def python_requirements(repo, sha, slug):
                 sources=sources, project_name=project_name)
 
 
+# ------------------------------------------------------- cmake FetchContent
+
+FETCH_RE = re.compile(r"FetchContent_Declare\(\s*(\w+)(.*?)\)", re.S)
+
+
+def fetch_cmake_deps(src, dest):
+    """Pre-fetch hash-pinned FetchContent URL archives so the network-less
+    build can use FETCHCONTENT_SOURCE_DIR_<NAME>.  Archives are verified
+    against the URL_HASH pinned in the repository and extracted with the
+    tarfile 'data' filter.  Nothing in them is executed here."""
+    import tarfile
+    import urllib.request
+    got = {}
+    cands = [os.path.join(src, "CMakeLists.txt")]
+    for root, _, fs in os.walk(os.path.join(src, "cmake")):
+        cands += [os.path.join(root, f) for f in fs if f.endswith(".cmake")]
+    for path in cands:
+        try:
+            text = open(path, errors="replace").read()
+        except OSError:
+            continue
+        for m in FETCH_RE.finditer(text):
+            name, body = m.group(1), m.group(2)
+            u = re.search(r"\bURL\s+(https://\S+?\.(?:tar\.gz|tgz))\b", body)
+            h = re.search(r"URL_HASH\s+SHA256=([0-9a-fA-F]{64})", body)
+            if not (u and h):
+                continue
+            data = urllib.request.urlopen(u.group(1), timeout=60).read()
+            if hashlib.sha256(data).hexdigest().lower() != h.group(1).lower():
+                got[name] = dict(url=u.group(1), error="sha256 mismatch")
+                continue
+            tmp = os.path.join(dest, name + ".tar.gz")
+            os.makedirs(dest, exist_ok=True)
+            with open(tmp, "wb") as fh:
+                fh.write(data)
+            xdir = os.path.join(dest, "x-" + name)
+            with tarfile.open(tmp) as tf:
+                tf.extractall(xdir, filter="data")
+            os.unlink(tmp)
+            tops = os.listdir(xdir)
+            final = os.path.join(dest, name)
+            os.rename(os.path.join(xdir, tops[0]) if len(tops) == 1 else xdir, final)
+            shutil.rmtree(xdir, ignore_errors=True)
+            got[name] = dict(url=u.group(1), sha256=h.group(1).lower(), dir=f"/deps/{name}")
+    return got
+
+
 # --------------------------------------------------------------------- main
 
 DEFAULT_PY_TESTS = {
@@ -589,8 +636,11 @@ def main():
         plan["python"] = rq
         d = dt.datetime.fromisoformat(head_date.replace("Z", "+00:00")) + dt.timedelta(days=2)
         plan["exclude_newer"] = d.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        plan["python_version"] = "3.11" if head_date[:10] < "2024-01-01" else "3.12"
     else:
         plan["test_files"] = {rev: [p for p in files[rev] if TEST_FILE_RE.search(p)] for rev in revs}
+        plan["fetchcontent"] = {rev: fetch_cmake_deps(os.path.join(out, rev, "src"), os.path.join(out, "deps", rev))
+                                for rev in revs}
 
     shutil.rmtree(meta_git, ignore_errors=True)
     with open(os.path.join(out, "plan.json"), "w") as fh:
@@ -600,6 +650,8 @@ def main():
                              for x in witness["files"]]
     prep["related_tests"] = plan.get("related_tests")
     prep["exclude_newer"] = plan.get("exclude_newer")
+    prep["python_version"] = plan.get("python_version")
+    prep["fetchcontent"] = plan.get("fetchcontent")
     with open(os.path.join(out, "prep.json"), "w") as fh:
         json.dump(prep, fh, indent=1)
     log(json.dumps(prep)[:4000])

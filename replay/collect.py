@@ -52,6 +52,10 @@ def main():
     wh = (r("head").get("witness") or {})
     w_base_pass = bool(wb.get("applicable") and wb.get("passed"))
     w_head_fail = bool(wh.get("applicable") and wh.get("failed"))
+    # Per-test discrimination: witness tests that pass on base AND fail on head.
+    disc = sorted(set(wb.get("passed_ids") or []) & set(wh.get("failed_ids") or []))
+    per_test = bool(wb.get("passed_ids") or wb.get("failed_ids") or wh.get("passed_ids") or wh.get("failed_ids"))
+    w_crit = "per_test" if per_test else "aggregate"
     eb, eh = r("base").get("existing") or {}, r("head").get("existing") or {}
     base_failed = set(eb.get("failed_ids") or [])
     head_failed = set(eh.get("failed_ids") or [])
@@ -64,8 +68,10 @@ def main():
     elif not (bb and hb):
         status, reason = "build_failed", f"base_build_ok={bb} head_build_ok={hb}"
     elif entry["candidate_role"] == "regression":
-        if w_base_pass and w_head_fail:
-            status, reason = "verified_regression", "followup witness passes on base and fails on head"
+        if (per_test and disc) or (not per_test and w_base_pass and w_head_fail):
+            status = "verified_regression"
+            reason = (f"{len(disc)} followup witness test(s) pass on base and fail on head" if per_test
+                      else "followup witness script passes on base and fails on head")
         else:
             why = prep.get("witness", {}).get("reason") or wb.get("note") or wh.get("note") or ""
             status = "needs_manual_witness"
@@ -82,6 +88,7 @@ def main():
                    head_existing_tests_ok=ex("head"), head_new_failures_vs_base=new_fail[:30],
                    witness_applicable=bool(wb.get("applicable") or wh.get("applicable")),
                    witness_base_pass=w_base_pass, witness_head_fail=w_head_fail,
+                   witness_criterion=w_crit, witness_discriminating_tests=disc[:30],
                    status=status, status_reason=reason[:500], clean_criterion=clean_criterion,
                    seconds=dict(base=revs["base"]["container"].get("wall_seconds"),
                                 head=revs["head"]["container"].get("wall_seconds")))

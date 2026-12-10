@@ -6,8 +6,8 @@ set -euo pipefail
 prep=$(realpath "$1"); rev="$2"; out=$(realpath -m "$3")
 wall="${REPLAY_WALL_SECONDS:-3000}"
 image="${REPLAY_IMAGE:-oracle-replay}"
-mkdir -p "$out" "$prep/$rev/witness" "$prep/wheelhouse" "$prep/reqs"
-chmod -R a+rX "$prep/$rev" "$prep/reqs"
+mkdir -p "$out" "$prep/$rev/witness" "$prep/wheelhouse" "$prep/reqs" "$prep/deps/$rev"
+chmod -R a+rX "$prep/$rev" "$prep/reqs" "$prep/deps/$rev"
 # wheels are written by the unprivileged fetch user; they only need to be world-readable
 chmod a+rx "$prep/wheelhouse"
 test -z "$(find "$prep/wheelhouse" -type f ! -perm -a+r)"
@@ -25,6 +25,7 @@ cid=$(docker create \
   --mount "type=bind,src=$prep/$rev/src,dst=/src,readonly" \
   --mount "type=bind,src=$prep/$rev/witness,dst=/witness_tests,readonly" \
   --mount "type=bind,src=$prep/wheelhouse,dst=/wheelhouse,readonly" \
+  --mount "type=bind,src=$prep/deps/$rev,dst=/deps,readonly" \
   --env HOME=/home/job \
   "$image" --revision "$rev")
 trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT

@@ -15,10 +15,11 @@ REQS = "/reqs"
 WH = "/wh"
 OUT = "/out"
 DATE = sys.argv[1] if len(sys.argv) > 1 else ""
+PY = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else "/usr/local/bin/python3"
 ENV = dict(PATH="/usr/local/bin:/usr/bin:/bin", HOME="/home/job", LANG="C.UTF-8",
            UV_CACHE_DIR="/tmp/uv-cache", UV_NO_CONFIG="1", PIP_NO_CACHE_DIR="1",
            PIP_DISABLE_PIP_VERSION_CHECK="1", TMPDIR="/tmp")
-report = dict(files={})
+report = dict(files={}, python=PY)
 
 
 def run(cmd, timeout=600):
@@ -34,7 +35,7 @@ def compile_lines(lines, tag):
     attempts = []
     for date in ([DATE] if DATE else []) + [None]:
         cmd = ["uv", "pip", "compile", src, "-o", dst, "--only-binary", ":all:", "--no-header",
-               "--no-annotate", "--quiet"]
+               "--no-annotate", "--quiet", "--python", PY]
         if date:
             cmd += ["--exclude-newer", date]
         rc, out = run(cmd)
@@ -66,12 +67,12 @@ def main():
         pinned_file = f"/tmp/{name}.pinned"
         with open(pinned_file, "w") as fh:
             fh.write("\n".join(pins) + "\n")
-        rc, out = run(["python3", "-m", "pip", "download", "-q", "--only-binary=:all:", "--no-deps",
+        rc, out = run([PY, "-m", "pip", "download", "-q", "--only-binary=:all:", "--no-deps",
                        "-d", WH, "-r", pinned_file], timeout=900)
         if rc != 0:
             failed = []
             for p in pins:
-                r, _ = run(["python3", "-m", "pip", "download", "-q", "--only-binary=:all:", "--no-deps",
+                r, _ = run([PY, "-m", "pip", "download", "-q", "--only-binary=:all:", "--no-deps",
                             "-d", WH, p])
                 if r != 0:
                     failed.append(p)
