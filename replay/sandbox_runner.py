@@ -358,7 +358,13 @@ def merge_summ(a, b):
     return out
 
 
-EMPTY = dict(tests=0, failures=0, errors=0, skipped=0, failed_ids=[], passed_ids=[])
+def empty():
+    return dict(tests=0, failures=0, errors=0, skipped=0, failed_ids=[], passed_ids=[])
+
+
+def n_ok(step, summ):
+    name = step["name"].split("-", 1)[1]
+    return name not in summ["failed_ids"]
 
 
 def fmt_flow():
@@ -399,7 +405,7 @@ def fmt_flow():
         res["timed_out"] = True
     if rc != 0:
         return
-    summ, ok = dict(EMPTY), True
+    summ, ok = empty(), True
     for t in targets:
         b = next(iter(glob.glob(f"/work/build/**/{t}", recursive=True)), None)
         if not b:
@@ -427,7 +433,7 @@ def gtest_witness(wf, wtargets, buildcmd, bdir):
         w.update(applicable=True, passed=False, failed=False, note="witness tests do not compile at this revision")
         res["witness"] = w
         return
-    summ, rcs = dict(EMPTY), []
+    summ, rcs = empty(), []
     for t in wtargets:
         b = next(iter(glob.glob(f"{bdir}/**/{t}", recursive=True)), None)
         r, s = gtest_run(f"witness-{t}", b, ":".join(sels))
@@ -583,18 +589,26 @@ def libuv_flow():
 
 def libuv_run(prefix, names):
     b = next(iter(glob.glob("/work/build/**/uv_run_tests_a", recursive=True)))
-    s = dict(EMPTY)
+    s = empty()
+    s["not_available"] = []
     t0 = time.time()
     for n in names:
         rc, logp = sh(f"{prefix}-{n}", [b, n], cwd=SRC, timeout=120, keep=400)
+        text = tail(logp, 4000)
+        if "No test with that name" in text:
+            s["not_available"].append(n)  # platform-specific entry not compiled on Linux
+            continue
         s["tests"] += 1
-        if rc == 0:
+        if rc == 0 and "# SKIP" not in text:
             s["passed_ids"].append(n)
+        elif rc == 7 or "# SKIP" in text:
+            s["tests"] -= 1
+            s["skipped"] += 1
         else:
             s["failures"] += 1
             s["failed_ids"].append(n)
-    # collapse per-test steps
-    res["steps"] = [x for x in res["steps"] if not (x["name"].startswith(prefix + "-") and x["rc"] == 0)]
+    # collapse per-test steps (outcomes are kept in the id lists)
+    res["steps"] = [x for x in res["steps"] if not (x["name"].startswith(prefix + "-") and n_ok(x, s))]
     s = trim_ids(s, 60)
     s["ok"] = s["failures"] == 0
     s["rc"] = 0 if s["ok"] else 1
