@@ -1,0 +1,38 @@
+name: Trusted runner acceptance
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.event.repository.private == false && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build trusted probe and run on fresh hosted VM
+        run: |
+          set -eu
+          docker build -t oracle-probe .
+          fake_home="$(mktemp -d)"
+          chmod 777 fixture
+          printf '%s\n' 'fake-credential-for-acceptance' > "$fake_home/.sentinel"
+          export OPENAI_API_KEY=acceptance-sentinel
+          cid=$(HOME="$fake_home" docker create --network=none --read-only --user 65534:65534 --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 4g --memory-swap 4g --cpus 2 --ulimit cpu=120:120 --ulimit as=4294967296:4294967296 --tmpfs /work:rw,nosuid,nodev,size=1g,mode=1777 --tmpfs /tmp:rw,noexec,nosuid,nodev,size=2g,mode=1777 --tmpfs /home/job:rw,nosuid,nodev,size=512m,mode=1777 --mount "type=bind,src=$PWD/fixture,dst=/src,readonly" --env OPENAI_API_KEY --env HOME=/home/job oracle-probe --host-sentinel "$fake_home/.sentinel")
+          trap 'docker rm -f "$cid" >/dev/null' EXIT
+          result=0
+          (ulimit -f 64; HOME="$fake_home" timeout 60 docker start -a "$cid" > probe-output.json) || result=$?
+          test "$(wc -c <probe-output.json)" -le 65536
+          jq -e 'type == "object" and (.status == "accepted" or .status == "sandbox_unavailable") and (.checks | type == "object" and length > 0 and all(.[]; type == "boolean"))' probe-output.json >/dev/null
+          mv probe-output.json result.json
+          test "$result" = 0
+          jq -e '.status == "accepted" and (.checks | length > 0 and all(.[]; . == true))' result.json
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$cid")" = 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('result.json') != ''
+        with:
+          name: sandbox-acceptance
+          path: result.json
+          if-no-files-found: error
+          retention-days: 7
