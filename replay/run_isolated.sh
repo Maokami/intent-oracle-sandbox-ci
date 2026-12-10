@@ -7,7 +7,10 @@ prep=$(realpath "$1"); rev="$2"; out=$(realpath -m "$3")
 wall="${REPLAY_WALL_SECONDS:-3000}"
 image="${REPLAY_IMAGE:-oracle-replay}"
 mkdir -p "$out" "$prep/$rev/witness" "$prep/wheelhouse" "$prep/reqs"
-chmod -R a+rX "$prep/$rev" "$prep/wheelhouse" "$prep/reqs"
+chmod -R a+rX "$prep/$rev" "$prep/reqs"
+# wheels are written by the unprivileged fetch user; they only need to be world-readable
+chmod a+rx "$prep/wheelhouse"
+test -z "$(find "$prep/wheelhouse" -type f ! -perm -a+r)"
 chmod a+r "$prep/plan.json"
 
 cid=$(docker create \
